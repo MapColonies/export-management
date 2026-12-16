@@ -27,12 +27,12 @@ describe('liveness', function () {
     expect(response.body).toEqual({ status: 'ok' });
   });
 
-  it('should return 500 for GET /liveness?token=some-token when the database check fails', async function () {
+  it('should return 503 for GET /liveness?token=some-token when the database check fails', async function () {
     jest.spyOn(depContainer.resolve(DataSource), 'query').mockRejectedValue(new Error('db down'));
 
     const response = await supertest.agent(app).get('/liveness?token=some-token');
 
-    expect(response.status).toBe(httpStatusCodes.INTERNAL_SERVER_ERROR);
+    expect(response.status).toBe(httpStatusCodes.SERVICE_UNAVAILABLE);
     expect(response.body).toEqual({ status: 'error' });
   });
 });

@@ -32,7 +32,7 @@ export class ServerBuilder {
     this.serverInstance.get(LIVENESS_PATH, (req, res) => {
       this.healthCheck({ state: { isShuttingDown: false } })
         .then(() => res.status(httpStatusCodes.OK).json({ status: 'ok' }))
-        .catch(() => res.status(httpStatusCodes.INTERNAL_SERVER_ERROR).json({ status: 'error' }));
+        .catch(() => res.status(httpStatusCodes.SERVICE_UNAVAILABLE).json({ status: 'error' }));
     });
     this.registerPreRoutesMiddleware();
     this.buildRoutes();

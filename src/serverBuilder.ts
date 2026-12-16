@@ -6,9 +6,11 @@ import { getErrorHandlerMiddleware } from '@map-colonies/error-express-handler';
 import { middleware as OpenApiMiddleware } from 'express-openapi-validator';
 import { inject, injectable } from 'tsyringe';
 import { Logger } from '@map-colonies/js-logger';
+import { HealthCheck } from '@godaddy/terminus';
+import httpStatusCodes from 'http-status-codes';
 import httpLogger from '@map-colonies/express-access-log-middleware';
 import { defaultMetricsMiddleware, getTraceContexHeaderMiddleware } from '@map-colonies/telemetry';
-import { SERVICES } from './common/constants';
+import { LIVENESS_PATH, SERVICES } from './common/constants';
 import { IConfig } from './common/interfaces';
 import { TASKS_ROUTER_SYMBOL } from './task/routes/tasksRouter';
 
@@ -19,12 +21,19 @@ export class ServerBuilder {
   public constructor(
     @inject(SERVICES.CONFIG) private readonly config: IConfig,
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
-    @inject(TASKS_ROUTER_SYMBOL) private readonly taskRouter: Router
+    @inject(TASKS_ROUTER_SYMBOL) private readonly taskRouter: Router,
+    @inject(SERVICES.HEALTH_CHECK) private readonly healthCheck: HealthCheck
   ) {
     this.serverInstance = express();
   }
 
   public build(): express.Application {
+    // terminus matches only the exact URL, so a query string or trailing slash lands here
+    this.serverInstance.get(LIVENESS_PATH, (req, res) => {
+      this.healthCheck({ state: { isShuttingDown: false } })
+        .then(() => res.status(httpStatusCodes.OK).json({ status: 'ok' }))
+        .catch(() => res.status(httpStatusCodes.INTERNAL_SERVER_ERROR).json({ status: 'error' }));
+    });
     this.registerPreRoutesMiddleware();
     this.buildRoutes();
     this.registerPostRoutesMiddleware();
